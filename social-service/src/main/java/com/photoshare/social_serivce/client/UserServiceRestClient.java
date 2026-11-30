@@ -1,6 +1,7 @@
 package com.photoshare.social_serivce.client;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -14,7 +15,7 @@ public class UserServiceRestClient {
     private final RestClient client;
     private final String existsPath;
 
-    public UserServiceRestClient(RestClient userRestClient,
+    public UserServiceRestClient(@Qualifier("userRestClient") RestClient userRestClient,
                                  @Value("${app.clients.user-exists-path}") String existsPath) {
         this.client=userRestClient;
         this.existsPath=existsPath;

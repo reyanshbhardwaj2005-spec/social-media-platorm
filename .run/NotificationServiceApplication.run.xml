@@ -1,0 +1,25 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="NotificationServiceApplication" type="Application" factoryName="Application" nameIsGenerated="true">
+    <option name="ALTERNATIVE_JRE_PATH" value="25" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <envs>
+      <env name="DB_PASSWORD" value="reyansh" />
+      <env name="DB_URL" value="jdbc:postgresql://localhost:5432/notification_db" />
+      <env name="DB_USERNAME" value="postgres" />
+      <env name="GOOGLE_APPLICATION_CREDENTIALS" value="notification-service/src/main/resources/firebase-service-account.json" />
+      <env name="JWT_SECRET" value="asdasdlkjoewiruw32098403djsfj)(#)@)(JFSKJSOFJ#(*&amp;" />
+      <env name="NOTIFICATION_SERVICE_TOKEN" value="dlskjfotiuoeu(*&amp;#*$&amp;(65468151HGKHGKUYSGD&amp;^&amp;%AS" />
+    </envs>
+    <option name="MAIN_CLASS_NAME" value="com.photoshare.notification_serivce.NotificationServiceApplication" />
+    <module name="notification-service" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="com.photoshare.notification_serivce.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

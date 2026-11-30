@@ -12,7 +12,6 @@ import org.springframework.web.client.RestClient;
 public class RestClientConfig {
 
     private ClientHttpRequestInterceptor bearerTokenInterceptor() {
-
         return (request, body, execution) -> {
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth instanceof JwtAuthenticationToken jwtAuth) {
@@ -36,5 +35,12 @@ public class RestClientConfig {
                 .baseUrl(baseUrl)
                 .requestInterceptor(bearerTokenInterceptor())
                 .build();
+    }
+
+    @Bean
+    RestClient notificationRestClient(
+            @Value("${app.clients.notification-service-url}") String baseUrl) {
+        // This client uses a service credential, not the end-user JWT.
+        return RestClient.builder().baseUrl(baseUrl).build();
     }
 }

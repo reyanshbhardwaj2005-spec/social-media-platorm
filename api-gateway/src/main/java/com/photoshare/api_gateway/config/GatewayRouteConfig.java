@@ -42,6 +42,11 @@ public class GatewayRouteConfig {
                         .filter(lb("social-service"))
                         .build())
 
+                .and(route("notification-service-route")
+                        .route(path("/api/v1/notifications/**"), http())
+                        .filter(lb("notification-service"))
+                        .build())
+
                 // Swagger / OpenAPI documentation routes
 
                 .and(route("auth-docs-route")
@@ -72,6 +77,12 @@ public class GatewayRouteConfig {
                         .route(path("/social/v3/api-docs"), http())
                         .before(stripPrefix(1))
                         .filter(lb("social-service"))
+                        .build())
+
+                .and(route("notification-docs-route")
+                        .route(path("/notification/v3/api-docs"), http())
+                        .before(stripPrefix(1))
+                        .filter(lb("notification-service"))
                         .build());
     }
 }
