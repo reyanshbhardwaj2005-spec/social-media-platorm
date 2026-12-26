@@ -1,19 +1,20 @@
 package com.photoshare.social_serivce.dto.response;
 
-import lombok.*;
+import com.photoshare.social_serivce.enums.FollowStatus;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Data
-@Setter
-@Getter
 @AllArgsConstructor
 @NoArgsConstructor
 public class FollowResponse {
-
-    public UUID id;
-    public UUID followerId;
-    public UUID followingId;
-    public LocalDateTime createdAt;
+    private UUID id;
+    private UUID followerId;
+    private UUID followingId;
+    private FollowStatus status;
+    private LocalDateTime createdAt;
 }

@@ -24,29 +24,39 @@ public class FollowController {
     }
 
     @PostMapping("/follow/{userId}")
-    public ResponseEntity<FollowResponse> follow(@AuthenticationPrincipal Jwt jwt,
-                                                 @PathVariable UUID userId) {
-        return ResponseEntity.ok(service.follow(current(jwt),userId));
+    public ResponseEntity<FollowResponse> follow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        return ResponseEntity.ok(service.follow(current(jwt), userId));
+    }
+
+    @GetMapping("/requests/pending")
+    public PageResponse<FollowResponse> pendingRequests(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.pendingRequests(current(jwt), page, size);
+    }
+
+    @PostMapping("/requests/{followerId}/accept")
+    public ResponseEntity<FollowResponse> acceptRequest(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID followerId) {
+        return ResponseEntity.ok(service.acceptRequest(current(jwt), followerId));
+    }
+
+    @DeleteMapping("/requests/{followerId}/reject")
+    public ResponseEntity<ApiMessage> rejectRequest(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID followerId) {
+        service.rejectRequest(current(jwt), followerId);
+        return ResponseEntity.ok(new ApiMessage("Follow request rejected."));
     }
 
     @GetMapping("/followers/{userId}")
-    public PageResponse<FollowResponse> followers(@PathVariable UUID userId,
-                                                  @RequestParam(defaultValue="0") int page,
-                                                  @RequestParam(defaultValue="20") int size) {
-        return service.followers(userId,page,size);
+    public PageResponse<FollowResponse> followers(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.followers(userId, page, size);
     }
 
     @GetMapping("/following/{userId}")
-    public PageResponse<FollowResponse> following(@PathVariable UUID userId,
-                                                  @RequestParam(defaultValue="0") int page,
-                                                  @RequestParam(defaultValue="20") int size) {
-        return service.following(userId,page,size);
+    public PageResponse<FollowResponse> following(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return service.following(userId, page, size);
     }
 
     @GetMapping("/status/{userId}")
-    public FollowStatusResponse status(@AuthenticationPrincipal Jwt jwt,
-                                       @PathVariable UUID userId) {
-        return service.status(current(jwt),userId);
+    public FollowStatusResponse status(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        return service.status(current(jwt), userId);
     }
 
     @GetMapping("/followers/{userId}/count")
@@ -60,9 +70,8 @@ public class FollowController {
     }
 
     @DeleteMapping("/unfollow/{userId}")
-    public ResponseEntity<ApiMessage> unfollow(@AuthenticationPrincipal Jwt jwt,
-                                               @PathVariable UUID userId) {
-        service.unfollow(current(jwt),userId);
+    public ResponseEntity<ApiMessage> unfollow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
+        service.unfollow(current(jwt), userId);
         return ResponseEntity.ok(new ApiMessage("Unfollowed successfully."));
     }
 }

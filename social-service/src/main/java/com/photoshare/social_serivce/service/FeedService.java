@@ -2,6 +2,7 @@ package com.photoshare.social_serivce.service;
 
 import com.photoshare.social_serivce.client.PostServiceRestClient;
 import com.photoshare.social_serivce.entity.Follow;
+import com.photoshare.social_serivce.enums.FollowStatus;
 import com.photoshare.social_serivce.repository.FollowRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -31,7 +32,7 @@ public class FeedService {
 
         List<UUID> following = new ArrayList<>();
 
-        Page<Follow> relationships = followRepository.findAllByFollowerId(uuid, PageRequest.of(0,10000));
+        Page<Follow> relationships = followRepository.findAllByFollowerIdAndStatus(uuid, FollowStatus.ACCEPTED, PageRequest.of(0,10000));
         relationships.getContent().forEach(f->following.add(f.getFollowingId()));
 
         if(following.isEmpty()) {

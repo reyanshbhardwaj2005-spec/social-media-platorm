@@ -7,12 +7,11 @@ import com.photoshare.social_serivce.dto.response.FollowResponse;
 import com.photoshare.social_serivce.dto.response.FollowStatusResponse;
 import com.photoshare.social_serivce.dto.response.PageResponse;
 import com.photoshare.social_serivce.entity.Follow;
+import com.photoshare.social_serivce.enums.FollowStatus;
 import com.photoshare.social_serivce.enums.NotificationType;
 import com.photoshare.social_serivce.exception.ResourceNotFoundException;
 import com.photoshare.social_serivce.repository.FollowRepository;
 import jakarta.ws.rs.BadRequestException;
-import org.jspecify.annotations.Nullable;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -26,76 +25,117 @@ public class FollowService {
 
     private final FollowRepository repository;
     private final UserServiceRestClient userServiceClient;
-    private final ApplicationEventPublisher eventPublisher;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
-    public FollowService(FollowRepository repository,
-                         UserServiceRestClient userServiceClient,
-                         ApplicationEventPublisher eventPublisher) {
+    public FollowService(
+            FollowRepository repository,
+            UserServiceRestClient userServiceClient,
+            org.springframework.context.ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
         this.userServiceClient = userServiceClient;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional
-    public @Nullable FollowResponse follow(UUID me, UUID target) {
+    public FollowResponse follow(UUID me, UUID target) {
         if (me.equals(target)) {
             throw new BadRequestException("You cannot follow yourself.");
         }
 
         userServiceClient.requireUser(target);
+
         if (repository.existsByFollowerIdAndFollowingId(me, target)) {
-            throw new BadRequestException("You are already following this user.");
+            throw new BadRequestException("A follow relationship or request already exists.");
         }
 
-        Follow follow = repository.save(new Follow(me, target));
+        FollowStatus status = userServiceClient.isPrivateAccount(target)
+                ? FollowStatus.PENDING
+                : FollowStatus.ACCEPTED;
 
-        eventPublisher.publishEvent(new NotificationEventRequest(
-                follow.getId(),       // stable idempotency key for this follow action
-                target,               // recipient: followed user
-                me,                   // actor: follower
-                NotificationType.NEW_FOLLOWER,
-                me                    // reference: open the follower's profile
-        ));
+        Follow follow = repository.save(new Follow(me, target, status));
 
-        return new FollowResponse(
-                follow.getId(),
-                follow.getFollowerId(),
-                follow.getFollowingId(),
-                follow.getCreatedAt());
+        // Notify only when the relationship becomes an accepted follow.
+        if (status == FollowStatus.ACCEPTED) {
+            publishNewFollowerEvent(follow);
+        }
+
+        return toResponse(follow);
+    }
+
+    @Transactional
+    public FollowResponse acceptRequest(UUID ownerId, UUID followerId) {
+        Follow follow = repository
+                .findByFollowerIdAndFollowingIdAndStatus(followerId, ownerId, FollowStatus.PENDING)
+                .orElseThrow(() -> new ResourceNotFoundException("Pending follow request not found."));
+
+        follow.setStatus(FollowStatus.ACCEPTED);
+        Follow saved = repository.save(follow);
+        publishNewFollowerEvent(saved);
+        return toResponse(saved);
+    }
+
+    @Transactional
+    public void rejectRequest(UUID ownerId, UUID followerId) {
+        Follow follow = repository
+                .findByFollowerIdAndFollowingIdAndStatus(followerId, ownerId, FollowStatus.PENDING)
+                .orElseThrow(() -> new ResourceNotFoundException("Pending follow request not found."));
+        repository.delete(follow);
+    }
+
+    public PageResponse<FollowResponse> pendingRequests(UUID ownerId, int page, int size) {
+        return PageResponse.from(
+                repository.findAllByFollowingIdAndStatus(
+                        ownerId, FollowStatus.PENDING, pageable(page, size)
+                ).map(this::toResponse)
+        );
     }
 
     @Transactional
     public void unfollow(UUID me, UUID target) {
-        if (!repository.existsByFollowerIdAndFollowingId(me, target)) {
-            throw new ResourceNotFoundException("Follow relationship not found.");
-        }
-        repository.deleteByFollowerIdAndFollowingId(me, target);
+        Follow follow = repository.findByFollowerIdAndFollowingId(me, target)
+                .orElseThrow(() -> new ResourceNotFoundException("Follow relationship or request not found."));
+        repository.delete(follow);
     }
 
     public PageResponse<FollowResponse> followers(UUID userId, int page, int size) {
         return PageResponse.from(
-                repository.findAllByFollowingId(userId, pageable(page, size)).map(this::toResponse));
+                repository.findAllByFollowingIdAndStatus(
+                        userId, FollowStatus.ACCEPTED, pageable(page, size)
+                ).map(this::toResponse)
+        );
     }
 
     public PageResponse<FollowResponse> following(UUID userId, int page, int size) {
-        return PageResponse.from(
-                repository.findAllByFollowerId(userId, (PageRequest) pageable(page, size)).map(this::toResponse));
+        return PageResponse.from(repository.findAllByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED, pageable(page, size)).map(this::toResponse));
     }
 
     public FollowStatusResponse status(UUID me, UUID target) {
-        return new FollowStatusResponse(target,
-                repository.existsByFollowerIdAndFollowingId(me, target),
-                repository.existsByFollowerIdAndFollowingId(target, me),
-                repository.countByFollowingId(target),
-                repository.countByFollowerId(target));
+        boolean following = repository.existsByFollowerIdAndFollowingIdAndStatus(
+                me, target, FollowStatus.ACCEPTED
+        );
+        boolean followedByMe = repository.existsByFollowerIdAndFollowingIdAndStatus(
+                target, me, FollowStatus.ACCEPTED
+        );
+        boolean pending = repository.existsByFollowerIdAndFollowingIdAndStatus(
+                me, target, FollowStatus.PENDING
+        );
+
+        return new FollowStatusResponse(
+                target,
+                following,
+                followedByMe,
+                pending,
+                repository.countByFollowingIdAndStatus(target, FollowStatus.ACCEPTED),
+                repository.countByFollowerIdAndStatus(target, FollowStatus.ACCEPTED)
+        );
     }
 
     public CountResponse followerCount(UUID userId) {
-        return new CountResponse(repository.countByFollowingId(userId));
+        return new CountResponse(repository.countByFollowingIdAndStatus(userId, FollowStatus.ACCEPTED));
     }
 
     public CountResponse followingCount(UUID userId) {
-        return new CountResponse(repository.countByFollowerId(userId));
+        return new CountResponse(repository.countByFollowerIdAndStatus(userId, FollowStatus.ACCEPTED));
     }
 
     private Pageable pageable(int page, int size) {
@@ -110,6 +150,18 @@ public class FollowService {
                 follow.getId(),
                 follow.getFollowerId(),
                 follow.getFollowingId(),
-                follow.getCreatedAt());
+                follow.getStatus(),
+                follow.getCreatedAt()
+        );
+    }
+
+    private void publishNewFollowerEvent(Follow follow) {
+        eventPublisher.publishEvent(new NotificationEventRequest(
+                follow.getId(),
+                follow.getFollowingId(),
+                follow.getFollowerId(),
+                NotificationType.NEW_FOLLOWER,
+                follow.getFollowerId()
+        ));
     }
 }

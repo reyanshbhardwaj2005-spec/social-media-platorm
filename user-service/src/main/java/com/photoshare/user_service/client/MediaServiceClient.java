@@ -88,11 +88,7 @@ public class MediaServiceClient {
             }
             return response;
         } catch (RestClientException ex) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_GATEWAY,
-                    "Media Service could not upload the profile image. Check Media Service logs.",
-                    ex
-            );
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Media Service could not upload the profile image. Check Media Service logs.", ex);
         }
     }
 }

@@ -1,24 +1,45 @@
 package com.photoshare.social_serivce.repository;
 
 import com.photoshare.social_serivce.entity.Follow;
+import com.photoshare.social_serivce.enums.FollowStatus;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface FollowRepository extends JpaRepository<Follow, UUID> {
 
-    Page<Follow> findAllByFollowerId(UUID uuid, PageRequest of);
+    Page<Follow> findAllByFollowerIdAndStatus(
+            UUID followerId,
+            FollowStatus status,
+            Pageable pageable
+    );
 
-    boolean existsByFollowerIdAndFollowingId(UUID me, UUID target);
+    Page<Follow> findAllByFollowingIdAndStatus(
+            UUID followingId, FollowStatus status, Pageable pageable
+    );
 
-    void deleteByFollowerIdAndFollowingId(UUID me, UUID target);
+    boolean existsByFollowerIdAndFollowingId(
+            UUID followerId, UUID followingId
+    );
 
-    Page<Follow> findAllByFollowingId(UUID userId, Pageable pageable);
+    boolean existsByFollowerIdAndFollowingIdAndStatus(
+            UUID followerId, UUID followingId, FollowStatus status
+    );
 
-    long countByFollowingId(UUID target);
+    Optional<Follow> findByFollowerIdAndFollowingId(
+            UUID followerId, UUID followingId
+    );
 
-    long countByFollowerId(UUID target);
+    Optional<Follow> findByFollowerIdAndFollowingIdAndStatus(
+            UUID followerId, UUID followingId, FollowStatus status
+    );
+
+    void deleteByFollowerIdAndFollowingId(UUID followerId, UUID followingId);
+
+    long countByFollowingIdAndStatus(UUID followingId, FollowStatus status);
+
+    long countByFollowerIdAndStatus(UUID followerId, FollowStatus status);
 }
