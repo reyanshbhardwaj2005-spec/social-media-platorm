@@ -1,6 +1,7 @@
 package com.photoshare.post_serivce.service;
 
 import com.photoshare.post_serivce.client.MediaServiceClient;
+import com.photoshare.post_serivce.client.SocialAccessRestClient;
 import com.photoshare.post_serivce.dto.media.MediaUploadResponse;
 import com.photoshare.post_serivce.dto.request.UpdatePostRequest;
 import com.photoshare.post_serivce.dto.response.PostPageResponse;
@@ -29,10 +30,12 @@ public class PostService {
 
     private final MediaServiceClient mediaServiceClient;
     private final PostRepository postRepository;
+    private final SocialAccessRestClient socialAccessRestClient;
 
-    public PostService(MediaServiceClient mediaServiceClient, PostRepository postRepository) {
+    public PostService(MediaServiceClient mediaServiceClient, PostRepository postRepository, SocialAccessRestClient socialAccessRestClient) {
         this.mediaServiceClient = mediaServiceClient;
         this.postRepository = postRepository;
+        this.socialAccessRestClient = socialAccessRestClient;
     }
 
     public @Nullable PostResponse createPost(UUID userId, String caption, MultipartFile image, String accessToken) {
@@ -61,18 +64,19 @@ public class PostService {
         }
     }
 
-    public @Nullable PostResponse getPost(UUID postId) {
-        Post post = postRepository.findById(postId).orElseThrow(() -> new NoSuchElementException("No post with this id exists."));
+    public PostResponse getPost(UUID viewerId, UUID postId, String accessToken) {
+        Post post = findPost(postId);
+        requireCanView(viewerId, post.getUserId(), accessToken);
         return toResponse(post);
-
     }
 
     public @Nullable PostPageResponse getMyPosts(UUID userId, int page, int size) {
         return toPageResponse(findUserPosts(userId, page, size));
     }
 
-    public @Nullable PostPageResponse getPostsByUser(UUID userId, int page, int size) {
-        return toPageResponse(findUserPosts(userId, page, size));
+    public PostPageResponse getPostsByUser(UUID viewerId, UUID ownerId, int page, int size, String accessToken) {
+        requireCanView(viewerId, ownerId, accessToken);
+        return toPageResponse(findUserPosts(ownerId, page, size));
     }
 
     public @Nullable PostResponse updatePost(UUID uuid, UUID postId, @Valid UpdatePostRequest request) {
@@ -104,6 +108,18 @@ public class PostService {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return postRepository.findAllByUserIdOrderByCreatedAtDesc(userId, pageable);
+    }
+
+    private void requireCanView(UUID viewerId, UUID ownerId, String accessToken) {
+        if (!socialAccessRestClient.canViewPosts(ownerId, accessToken)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "This account is private. An accepted follow relationship is required to view its posts.");
+        }
+    }
+
+    private Post findPost(UUID postId) {
+        return postRepository.findById(postId).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No post with this id exists."));
     }
 
     private void verifyOwnership(Post post, UUID userId) {

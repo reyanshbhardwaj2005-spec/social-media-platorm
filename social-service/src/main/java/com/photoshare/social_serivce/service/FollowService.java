@@ -12,6 +12,7 @@ import com.photoshare.social_serivce.enums.NotificationType;
 import com.photoshare.social_serivce.exception.ResourceNotFoundException;
 import com.photoshare.social_serivce.repository.FollowRepository;
 import jakarta.ws.rs.BadRequestException;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -163,5 +164,15 @@ public class FollowService {
                 NotificationType.NEW_FOLLOWER,
                 follow.getFollowerId()
         ));
+    }
+
+    public @Nullable Boolean canViewPosts(UUID viewerId, UUID ownerId) {
+        if (viewerId == null || ownerId == null) return false;
+        if (viewerId.equals(ownerId)) return true;
+
+        userServiceClient.requireUser(ownerId);
+        if (!userServiceClient.isPrivateAccount(ownerId)) return true;
+
+        return repository.existsByFollowerIdAndFollowingIdAndStatus(viewerId, ownerId, FollowStatus.ACCEPTED);
     }
 }

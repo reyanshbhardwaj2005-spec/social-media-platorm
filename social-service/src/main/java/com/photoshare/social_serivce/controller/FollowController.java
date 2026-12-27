@@ -20,12 +20,18 @@ public class FollowController {
     }
 
     private UUID current(Jwt jwt) {
+        if (jwt == null || jwt.getSubject() == null) throw new IllegalArgumentException("Authenticated user is required.");
         return UUID.fromString(jwt.getSubject());
     }
 
     @PostMapping("/follow/{userId}")
     public ResponseEntity<FollowResponse> follow(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID userId) {
         return ResponseEntity.ok(service.follow(current(jwt), userId));
+    }
+
+    @GetMapping("/can-view/{ownerId}")
+    public ResponseEntity<Boolean> canViewPosts(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID ownerId) {
+        return ResponseEntity.ok(service.canViewPosts(current(jwt), ownerId));
     }
 
     @GetMapping("/requests/pending")

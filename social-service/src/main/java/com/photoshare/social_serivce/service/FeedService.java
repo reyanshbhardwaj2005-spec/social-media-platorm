@@ -24,21 +24,20 @@ public class FeedService {
         this.postServiceClient = postServiceClient;
     }
 
-    public Map<String, Object> getFeed(UUID uuid, int page, int size, String accessToken) {
+    public Map<String, Object> getFeed(UUID viewerId, int page, int size, String accessToken) {
+        if (page < 0 || size < 1 || size > 100) throw new IllegalArgumentException("Invalid pagination values.");
 
-        if(page<0||size<1||size>100) {
-            throw new IllegalArgumentException("Invalid pagination values.");
-        }
+        // Home feed: own posts plus posts from accounts the viewer follows with ACCEPTED status.
+        List<UUID> visibleOwnerIds = new ArrayList<>();
+        visibleOwnerIds.add(viewerId);
 
-        List<UUID> following = new ArrayList<>();
+        Page<Follow> relationships = followRepository.findAllByFollowerIdAndStatus(
+                viewerId, FollowStatus.ACCEPTED, PageRequest.of(0, 10000));
+        relationships.getContent().stream()
+                .map(Follow::getFollowingId)
+                .filter(id -> !visibleOwnerIds.contains(id))
+                .forEach(visibleOwnerIds::add);
 
-        Page<Follow> relationships = followRepository.findAllByFollowerIdAndStatus(uuid, FollowStatus.ACCEPTED, PageRequest.of(0,10000));
-        relationships.getContent().forEach(f->following.add(f.getFollowingId()));
-
-        if(following.isEmpty()) {
-            return Map.of("posts",List.of(),"page",page,"size",size,"totalElements",0,"totalPages",0,"last",true);
-        }
-
-        return postServiceClient.getFeed(following, page, size, accessToken);
+        return postServiceClient.getFeed(visibleOwnerIds, page, size, accessToken);
     }
 }
