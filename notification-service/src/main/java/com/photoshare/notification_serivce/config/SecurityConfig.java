@@ -23,6 +23,9 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+
 @Configuration
 public class SecurityConfig {
 
@@ -82,5 +85,16 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> { }));
 
         return http.build();
+    }
+
+    @Bean
+    public FilterRegistrationBean<InternalServiceTokenFilter> internalServiceTokenFilterRegistration(InternalServiceTokenFilter filter) {
+
+        FilterRegistrationBean<InternalServiceTokenFilter> registration = new FilterRegistrationBean<>();
+
+        registration.setFilter(filter);
+        registration.setEnabled(false);
+
+        return registration;
     }
 }

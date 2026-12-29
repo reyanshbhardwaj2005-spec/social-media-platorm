@@ -52,7 +52,7 @@ public class NotificationService {
         notification.setActorId(event.getActorId());
         notification.setType(event.getType());
         notification.setReferenceId(event.getReferenceId());
-        notification.setMessage(messageFor(event.getType()));
+        notification.setMessage(messageFor(event));
         notification.setRead(false);
 
         Notification saved = notifications.saveAndFlush(notification);
@@ -114,18 +114,34 @@ public class NotificationService {
     }
 
     private String titleFor(NotificationType type) {
+
         return switch (type) {
+
             case NEW_FOLLOWER -> "New follower";
+
             case POST_LIKED -> "New like";
+
             case NEW_COMMENT -> "New comment";
+
+            case NEW_MESSAGE -> "New message";
         };
     }
 
-    private String messageFor(NotificationType type) {
-        return switch (type) {
-            case NEW_FOLLOWER -> "Someone started following you.";
-            case POST_LIKED -> "Someone liked your post.";
-            case NEW_COMMENT -> "Someone commented on your post.";
+    private String messageFor(NotificationEventRequest event) {
+
+        return switch (event.getType()) {
+
+            case NEW_FOLLOWER ->
+                    "Someone started following you.";
+
+            case POST_LIKED ->
+                    "Someone liked your post.";
+
+            case NEW_COMMENT ->
+                    "Someone commented on your post.";
+
+            case NEW_MESSAGE ->
+                    event.getMessage();
         };
     }
 }

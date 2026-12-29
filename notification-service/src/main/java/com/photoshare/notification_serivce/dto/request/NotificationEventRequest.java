@@ -1,6 +1,7 @@
 package com.photoshare.notification_serivce.dto.request;
 
 import com.photoshare.notification_serivce.enums.NotificationType;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,16 +17,19 @@ import java.util.UUID;
 public class NotificationEventRequest {
 
     @NotNull
-    public UUID eventId;
+    private UUID eventId;
 
     @NotNull
-    public UUID recipientId;
+    private UUID recipientId;
 
     @NotNull
-    public UUID actorId;
+    private UUID actorId;
 
     @NotNull
-    public NotificationType type;
+    private NotificationType type;
 
-    public UUID referenceId;
+    private UUID referenceId;
+
+    @NotBlank
+    private String message;
 }

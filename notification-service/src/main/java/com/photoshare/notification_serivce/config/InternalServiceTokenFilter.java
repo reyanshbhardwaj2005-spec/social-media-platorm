@@ -33,26 +33,51 @@ public class InternalServiceTokenFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request,
-                                    HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain
+    ) throws ServletException, IOException {
+
+        System.out.println("\n===== INTERNAL SERVICE FILTER =====");
+        System.out.println("URI: " + request.getRequestURI());
+
         if (!request.getRequestURI().startsWith(INTERNAL_PATH)) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String supplied = request.getHeader(HEADER);
+
+        System.out.println("Header present: " + (supplied != null));
+        System.out.println("Expected token length: " + expectedToken.length);
+        System.out.println("Supplied token length: " +
+                (supplied == null ? -1 :
+                        supplied.getBytes(StandardCharsets.UTF_8).length));
+
         if (supplied == null || !MessageDigest.isEqual(
-                expectedToken, supplied.getBytes(StandardCharsets.UTF_8))) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid internal service credential.");
+                expectedToken,
+                supplied.getBytes(StandardCharsets.UTF_8))) {
+
+            System.out.println("INTERNAL AUTHENTICATION FAILED");
+
+            response.sendError(
+                    HttpServletResponse.SC_UNAUTHORIZED,
+                    "Invalid internal service credential."
+            );
             return;
         }
 
+        System.out.println("INTERNAL AUTHENTICATION SUCCESSFUL");
+
         var authentication = new UsernamePasswordAuthenticationToken(
-                "social-service",
+                "message-service",
                 null,
-                List.of(new SimpleGrantedAuthority("ROLE_INTERNAL_SERVICE")));
+                List.of(new SimpleGrantedAuthority("ROLE_INTERNAL_SERVICE"))
+        );
+
         SecurityContextHolder.getContext().setAuthentication(authentication);
+
         filterChain.doFilter(request, response);
     }
 }
